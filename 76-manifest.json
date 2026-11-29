@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "games": [
+    {"id":"bubble","title":"Bubble Pop","sub":"Harpoon the bubbles","icon":"bubble","glyph":"B","color":"#6A1B9A","url":"bubble.html"},
+    {"id":"run","title":"Tunnel Dash","sub":"Run, jump the gaps","icon":"run","glyph":"T","color":"#4A148C","url":"run.html"},
+    {"id":"pool","title":"Pool Shark","sub":"8-ball vs the CPU","icon":"pool","glyph":"8","color":"#1B5E20","url":"pool.html"},
+    {"id":"bloons","title":"Monkey Darts","sub":"Pop every balloon","icon":"bloons","glyph":"M","color":"#0277BD","url":"bloons.html"},
+    {"id":"raft","title":"Raft Battle","sub":"Bomb the pirate rafts","icon":"raft","glyph":"R","color":"#BF360C","url":"raft.html"},
+    {"id":"trucks","title":"Monster Run","sub":"Nitro truck hill racer","icon":"trucks","glyph":"M","color":"#B71C1C","url":"trucks.html"},
+    {"id":"racer","title":"Rural Racer","sub":"Top-down 3-lap racing","icon":"racer","glyph":"R","color":"#33691E","url":"racer.html"}
+  ]
+}
