@@ -25,9 +25,9 @@ function startRace(){
   G.cars=[mkCar(3,cols[0],true,1),mkCar(0,cols[1],false,sk+0.02),mkCar(1,cols[2],false,sk),mkCar(2,cols[3],false,sk-0.03)]; G.pl=G.cars[0];
   G.count=3.4; G.t=0; G.over=''; G.fx=[]; G.finished=0; A.music(TUNE);
 }
-function start(){ G.race=1; G.pts=0; G.state='play'; startRace(); A.sfx('select'); }
+function start(){ G.race=Math.max(1,A.lvl()); G.pts=0; G.state='play'; startRace(); A.sfx('select'); if(G.race>1){ G.msg='Continuing at race '+G.race; G.msgT=2.6; } }
 A.onKey(function(k,d){
-  if(G.state==='ready'){ if(k==='ok'&&d) start(); return; }
+  if(G.state==='ready'){ if(k==='ok'&&d) start(); else if((k==='up'||k==='down')&&d&&A.lvl()>1){ A.clearLvl(); start(); } return; }
   if(G.state==='play'&&d){ if(k==='left'||k==='right') G.steerT=0.14; if(k==='ok'&&!(G.boostT>0)&&G.nitro>=0.35){ G.boostT=Math.min(2.2,G.nitro*3); A.sfx('nitro'); } }
   if(G.over&&d&&k==='ok'&&G.t>1){ if(G.over==='done'){ G.race++; } startRace(); }
 });
@@ -89,5 +89,5 @@ function draw(g){
   if(G.over==='done'){ A.panel(g,['','1ST PLACE','2ND PLACE','3RD PLACE','4TH PLACE'][G.place],['+'+G.gain+' points   Total '+G.pts+'   Best '+G.best,'Press OK for the next race']); }
   if(G.state==='ready') A.panel(g,'RURAL RACER',['Auto gas   Left/Right: steer   Down: brake   OK: nitro boost','Three laps. Stay on the tarmac, grass slows you right down.','Best '+G.best,'Press OK to start']);
 }
-A.run({update:update,draw:draw}); window.__G=G; window.__start=start;
+A.run({update:update,draw:draw}); window.__G=G; A.lvlName='race'; A.lvlFn=function(){ return G.race+(G.over==='done'?1:0); }; window.__start=start;
 })();
