@@ -28,6 +28,7 @@ function startRace(){
 function start(){ G.race=1; G.pts=0; G.state='play'; startRace(); A.sfx('select'); }
 A.onKey(function(k,d){
   if(G.state==='ready'){ if(k==='ok'&&d) start(); return; }
+  if(G.state==='play'&&d){ if(k==='left'||k==='right') G.steerT=0.14; if(k==='ok'&&!(G.boostT>0)&&G.nitro>=0.35){ G.boostT=Math.min(2.2,G.nitro*3); A.sfx('nitro'); } }
   if(G.over&&d&&k==='ok'&&G.t>1){ if(G.over==='done'){ G.race++; } startRace(); }
 });
 var MAXS=430, GRASS=0.38;
@@ -55,8 +56,10 @@ function update(dt){
   if(G.state!=='play') return; G.t+=dt; if(G.msgT>0) G.msgT-=dt;
   if(G.count>0){ var before=Math.ceil(G.count); G.count-=dt; var after=Math.ceil(G.count); if(after!==before&&after>=1&&after<=3) A.sfx('blip'); if(G.count<=0) A.sfx('win'); if(G.count>0) return; }
   for(var i=0;i<G.cars.length;i++){ var c=G.cars[i]; if(c.fin){ c.s*=0.97; c.x+=Math.cos(c.a)*c.s*dt; c.y+=Math.sin(c.a)*c.s*dt; continue; }
-    var inp=c.pl?{gas:A.held.up,brake:A.held.down,steer:(A.held.right-A.held.left)}:ai(c);
-    if(c.pl&&A.held.ok&&G.nitro>0){ c.boost=1.5; c.bt=0.1; G.nitro=Math.max(0,G.nitro-dt/3); inp.gas=1; } else if(c.pl&&!A.held.ok){ G.nitro=Math.min(1,(G.nitro===undefined?1:G.nitro)+dt/12); }
+    var inp;
+    if(c.pl){ var sd=(A.held.right?1:0)-(A.held.left?1:0); if(sd){ G.lastSd=sd; } else if(G.steerT>0){ sd=G.lastSd||0; } if(G.steerT>0) G.steerT-=dt; inp={gas:A.held.down?0:1,brake:A.held.down?1:0,steer:sd};
+      if(G.boostT>0&&G.nitro>0){ G.boostT-=dt; c.boost=1.5; c.bt=0.1; G.nitro=Math.max(0,G.nitro-dt/3); inp.gas=1; inp.brake=0; } else { G.boostT=0; G.nitro=Math.min(1,(G.nitro===undefined?1:G.nitro)+dt/12); } }
+    else inp=ai(c);
     if(c.pl&&G.nitro===undefined) G.nitro=1;
     control(c,dt,inp);
     if(c.lap>=LAPS&&!c.fin){ c.fin=true; c.place=++G.finished; if(c.pl){ G.place=c.place; G.over='done'; var gain=[100,60,35,15][c.place-1]; G.pts+=gain; G.gain=gain; if(G.pts>G.best){ G.best=G.pts; A.setBest(G.pts); } A.sfx(c.place===1?'win':'lose'); G.t=0; } } }
@@ -80,11 +83,11 @@ function draw(g){
   var pl=G.pl, rank=1; for(var j=1;j<G.cars.length;j++){ var c=G.cars[j]; if(c.fin&&!pl.fin||(!c.fin&&!pl.fin&&(c.lap+c.prog>pl.lap+pl.prog))) rank++; }
   A.text(g,'Race '+G.race,40,52,32,'#fff'); A.text(g,'Lap '+Math.max(1,Math.min(LAPS,pl.lap+1))+'/'+LAPS,640,52,32,'#fff','center'); A.text(g,'Position '+(pl.fin?G.place:rank)+'/4',1240,52,32,'#ffe08a','right');
   A.text(g,'Points '+G.pts,40,92,24,'#fff59d'); g.fillStyle='rgba(0,0,0,0.4)'; g.fillRect(40,106,200,12); g.fillStyle='#ffa726'; g.fillRect(40,106,200*G.nitro,12); A.text(g,'NITRO',250,118,16,'#fff');
-  A.text(g,pl.off?'Off track - slow!':'Up: gas   Down: brake   Left/Right: steer   OK: nitro',640,704,22,pl.off?'#ffab91':'rgba(255,255,255,0.85)','center');
+  A.text(g,pl.off?'Off track - slow!':'Auto gas   Left/Right: steer   Down: brake   OK: nitro boost',640,704,22,pl.off?'#ffab91':'rgba(255,255,255,0.85)','center');
   if(G.count>0) A.text(g,G.count>3?'':''+Math.ceil(G.count),640,380,150,'#fff','center'); else if(G.count>-0.8&&G.state==='play') A.text(g,'GO!',640,380,120,'#69f0ae','center');
   if(G.msgT>0) A.text(g,G.msg,640,160,44,'#fff','center');
   if(G.over==='done'){ A.panel(g,['','1ST PLACE','2ND PLACE','3RD PLACE','4TH PLACE'][G.place],['+'+G.gain+' points   Total '+G.pts+'   Best '+G.best,'Press OK for the next race']); }
-  if(G.state==='ready') A.panel(g,'RURAL RACER',['Up: gas   Down: brake   Left/Right: steer   OK: nitro','Three laps. Stay on the tarmac, grass slows you right down.','Best '+G.best,'Press OK to start']);
+  if(G.state==='ready') A.panel(g,'RURAL RACER',['Auto gas   Left/Right: steer   Down: brake   OK: nitro boost','Three laps. Stay on the tarmac, grass slows you right down.','Best '+G.best,'Press OK to start']);
 }
 A.run({update:update,draw:draw}); window.__G=G; window.__start=start;
 })();
