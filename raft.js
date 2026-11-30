@@ -13,7 +13,7 @@ function build(){
   newWind();
 }
 function newWind(){ G.wind=Math.round((rnd()*2-1)*Math.min(150,30+G.wave*15)); }
-function start(){ G.wave=1;G.hp=3;G.score=0;G.state='play'; build(); A.music(TUNE); A.sfx('select'); }
+function start(){ G.wave=Math.max(1,A.lvl());G.hp=3;G.score=0;G.state='play'; build(); A.music(TUNE); A.sfx('select'); if(G.wave>1){ G.msg='Continuing at wave '+G.wave; G.msgT=2.6; } }
 G.speed=function(pw){ return 150+pw*650; };
 function launch(owner,x,y,ang,pw,dirx){ return {x:x,y:y,vx:Math.cos(ang)*G.speed(pw)*dirx,vy:-Math.sin(ang)*G.speed(pw),owner:owner,t:0,trail:[]}; }
 function targets(p){ return p.owner==='p'; }
@@ -41,7 +41,7 @@ G.simulate=function(owner,ang,pw,wind,from){
 };
 function throwPlayer(){ if(G.proj||G.phase!=='aim') return; G.proj=launch('p',G.pl.x+30,G.pl.y-34,G.ang,G.power,1); G.phase='fly'; A.sfx('whoosh'); }
 A.onKey(function(k,d){
-  if(G.state==='ready'||G.state==='over'){ if(k==='ok'&&d) start(); return; }
+  if(G.state==='ready'||G.state==='over'){ if(k==='ok'&&d) start(); else if((k==='up'||k==='down')&&d&&A.lvl()>1){ A.clearLvl(); start(); } return; }
   if(G.state!=='play'||G.phase!=='aim') return;
   if(k==='ok'){ if(d){ G.charging=true; G.power=0.05; G.pdir=1; } else if(G.charging){ G.charging=false; if(G.power>0.06) throwPlayer(); } }
 });
@@ -102,5 +102,5 @@ function draw(g){
   if(G.state==='ready') A.panel(g,'RAFT BATTLE',['Up / Down: aim   Hold OK: power, release to throw a bomb','Sink the pirates on the other rafts. Watch the wind.','Best '+G.best,'Press OK to start']);
   if(G.state==='over') A.panel(g,'RAFT SUNK',['Score '+G.score+'   Wave '+G.wave,'Best '+G.best,'Press OK to play again']);
 }
-A.run({update:function(dt){ update(dt); },draw:draw}); window.__G=G; window.__start=start; window.__build=build;
+A.run({update:function(dt){ update(dt); },draw:draw}); window.__G=G; A.lvlName='wave'; A.lvlFn=function(){ return G.wave; }; window.__start=start; window.__build=build;
 })();
