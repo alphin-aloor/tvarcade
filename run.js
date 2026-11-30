@@ -20,7 +20,7 @@ A.onKey(function(k,d){
   if(G.state==='ready'||G.state==='over'){ if(k==='ok'&&d&&(G.state==='ready'||G.fall>=1)) start(); return; }
   if(G.state!=='play'||!d) return;
   if(k==='ok'&&G.h<=0.001&&G.fall===0){ G.vh=4.6; A.sfx('jump'); }
-  else if((k==='left'||k==='right')&&G.fall===0){ G.face=(G.face+(k==='right'?1:-1)+N)%N; A.sfx('click'); }
+  else if((k==='left'||k==='right')&&G.fall===0){ G.face=(G.face+(k==='right'?-1:1)+N)%N; A.sfx('click'); }
 });
 function update(dt){
   if(G.state==='over'){ G.fall+=dt; return; }
