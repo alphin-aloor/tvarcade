@@ -20,12 +20,12 @@ function build(){
   G.darts=Math.ceil(G.balls.length*0.75)+2; G.total=G.balls.length;
 }
 function lvSeed(l){ return 7919*l+13; }
-function start(){ G.level=1; G.lives=3; G.score=0; G.state='play'; build(); A.music(TUNE); A.sfx('select'); }
+function start(){ G.level=Math.max(1,A.lvl()); G.lives=3; G.score=0; G.state='play'; build(); A.music(TUNE); A.sfx('select'); if(G.level>1){ G.msg='Continuing at level '+G.level; G.msgT=2.6; } }
 function throwDart(){
   if(G.dart||G.darts<=0) return; var sp=260+G.power*900; G.dart={x:MX+Math.cos(G.ang)*50,y:MY-30-Math.sin(G.ang)*50,vx:Math.cos(G.ang)*sp,vy:-Math.sin(G.ang)*sp,pops:0,t:0}; G.darts--; A.sfx('whoosh');
 }
 A.onKey(function(k,d){
-  if(G.state==='ready'||G.state==='over'){ if(k==='ok'&&d) start(); return; }
+  if(G.state==='ready'||G.state==='over'){ if(k==='ok'&&d) start(); else if((k==='up'||k==='down')&&d&&A.lvl()>1){ A.clearLvl(); start(); } return; }
   if(G.state!=='play'||G.wait>0) return;
   if(k==='ok'){ if(d&&!G.dart){ G.charging=true; G.power=0.05; G.pdir=1; } else if(!d&&G.charging){ G.charging=false; if(G.power>0.06) throwDart(); G.power=0; } }
 });
@@ -95,5 +95,5 @@ function draw(g){
   if(G.state==='over') A.panel(g,'GAME OVER',['Score '+G.score+'   Reached level '+G.level,'Best '+G.best,'Press OK to play again']);
 }
 function drawDart(g,x,y,a){ g.save(); g.translate(x,y); g.rotate(a); g.fillStyle='#ef5350'; g.fillRect(-26,-3,26,6); g.fillStyle='#eceff1'; g.fillRect(-4,-1.5,14,3); g.beginPath(); g.moveTo(10,-4); g.lineTo(22,0); g.lineTo(10,4); g.fill(); g.restore(); }
-A.run({update:update,draw:draw}); window.__G=G; window.__start=start; window.__build=build;
+A.run({update:update,draw:draw}); window.__G=G; A.lvlName='level'; A.lvlFn=function(){ return G.level; }; window.__start=start; window.__build=build;
 })();
