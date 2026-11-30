@@ -7,6 +7,9 @@
   A.best=function(){ try{ if(bridge&&bridge.best) return bridge.best()|0; return +(localStorage.getItem('best_'+location.pathname)||0); }catch(e){ return 0; } };
   A.setBest=function(n){ n=n|0; try{ if(bridge&&bridge.setBest) bridge.setBest(n); else if(n>A.best()) localStorage.setItem('best_'+location.pathname,n); }catch(e){} };
   A.soundOn=function(){ try{ return bridge&&bridge.sound? !!bridge.sound() : true; }catch(e){ return true; } };
+  var _lv=null; A.lvl=function(){ if(_lv===null){ try{ _lv=+(localStorage.getItem('lvl_'+location.pathname)||0)|0; }catch(e){ _lv=0; } } return _lv; };
+  A.setLvl=function(n){ n=n|0; if(n<=A.lvl()) return; _lv=n; try{ localStorage.setItem('lvl_'+location.pathname,String(n)); }catch(e){} };
+  A.clearLvl=function(){ _lv=0; try{ localStorage.removeItem('lvl_'+location.pathname); }catch(e){} };
   A.exit=function(){ if(bridge&&bridge.exit) bridge.exit(); };
   A.onKey=function(fn){ A.handlers.push(fn); };
   function key(e,down){
@@ -34,7 +37,7 @@
   };
   A.run=function(game){
     A.game=game; var last=0; window.__game=game;
-    function frame(ts){ var dt=Math.min(0.05,(ts-last)/1000||0.016); last=ts; A.t+=dt; if(!A.paused){ game.update(dt); } game.draw(A.g); requestAnimationFrame(frame); }
+    function frame(ts){ var dt=Math.min(0.05,(ts-last)/1000||0.016); last=ts; A.t+=dt; if(!A.paused){ game.update(dt); } if(A.lvlFn){ try{ A.setLvl(A.lvlFn()); }catch(e){} } game.draw(A.g); requestAnimationFrame(frame); }
     requestAnimationFrame(frame);
     A.step=function(dt){ A.t+=dt; game.update(dt); }; // for tests
   };
@@ -108,6 +111,7 @@
     g.fillStyle='rgba(5,8,20,0.78)'; g.fillRect(0,0,W,H);
     A.text(g,title,W/2,250,68,'#fff','center');
     for(var i=0;i<lines.length;i++) A.text(g,lines[i],W/2,330+i*44,28,i==lines.length-1?'#ffe08a':'#c8d4f5','center');
+    if(A.lvlFn&&A.lvl()>1&&window.__G&&(__G.state==='ready'||__G.state==='over')){ var nm=A.lvlName||'level'; A.text(g,'OK: continue at '+nm+' '+A.lvl(),W/2,H-110,30,'#69f0ae','center'); A.text(g,'Up or Down: restart from '+nm+' 1',W/2,H-68,26,'#ffcc80','center'); }
   };
   window.A=A;
 })();
