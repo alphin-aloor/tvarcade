@@ -44,7 +44,7 @@ function ended(){
     if(!G.group[p]&&!foul){ G.group[p]=typ(id); G.group[o]=G.group[p]==='solid'?'stripe':'solid'; G.msg=(p===0?'You':'CPU')+' are '+G.group[p]+'s'; G.msgT=2; }
     if(typ(id)===G.group[p]) mine=true; }
   if(eight){
-    var wonShot=!foul&&G.group[p]&&ownLeft(p)===0; G.winner=wonShot?p:o; G.state='over'; A.stopMusic(); A.sfx(G.winner===0?'win':'lose');
+    var wonShot=!foul&&G.group[p]&&ownLeft(p)===0; G.winner=wonShot?p:o; var who=p===0?'You':'CPU'; G.overWhy=wonShot?(who+' potted the 8-ball legally'):(cuep?(who+' potted the 8-ball and scratched the cue ball'):(foul&&why?(who+' potted the 8-ball on a foul ('+why+')'):(who+' potted the 8-ball too early'))); G.state='over'; A.stopMusic(); A.sfx(G.winner===0?'win':'lose');
     if(G.winner===0){ G.wins++; A.setBest(A.best()+1); G.best=A.best(); } return; }
   if(cuep){ var c=cue(); c.out=false; c.x=420; c.y=415; c.vx=c.vy=0; for(var k=0;k<40;k++){ var bad=false; for(var m=1;m<G.balls.length;m++){ var bb=G.balls[m]; if(!bb.out&&Math.hypot(bb.x-c.x,bb.y-c.y)<2*BR+2) bad=true; } if(!bad) break; c.x+=30; } }
   if(foul){ G.msg=why+(p===0?' - CPU gets the table':' - your turn, place the cue ball'); G.msgT=2.4; G.turn=o; G.place=(o===0); }
@@ -108,7 +108,7 @@ function draw(g){
   if(G.msgT>0) A.text(g,G.msg,640,160,34,'#fff','center');
   A.text(g,'Wins '+G.best,640,100,26,'#ffe08a','center');
   if(G.state==='ready') A.panel(g,'POOL SHARK',['8-ball against the CPU. Pot your group, then the 8.','Left/Right: aim   Hold OK: power, release to shoot','Wins '+G.best,'Press OK to break']);
-  if(G.state==='over') A.panel(g,G.winner===0?'YOU WIN':'CPU WINS',['Total wins '+G.best,'Press OK for a new game']);
+  if(G.state==='over') A.panel(g,G.winner===0?'YOU WIN':'CPU WINS',[G.overWhy||'','Total wins '+G.best,'Press OK for a new game']);
 }
 A.run({update:update,draw:draw}); window.__G=G; window.__start=start;
 })();
