@@ -22,9 +22,9 @@ function slope(x){ return (gy(x+4)-gy(x-4))/8; }
 function reset(){
   gen(); var x=200; G.tr={x:x,y:gy(x)-60,a:0,vx:0,vy:0,w:0,wr:[0,0],crash:false,air:0,grounded:[0,0],flame:0}; G.cam=0; G.camY=0; G.time=0; G.limit=Math.floor(G.len/230); G.nitro=1; G.collected=0; G.over=''; G.fx=[]; G.wait=0; G.finish=G.len-250;
 }
-function start(){ G.level=1; G.score=0; G.state='play'; reset(); A.music(TUNE); A.sfx('select'); }
+function start(){ G.level=Math.max(1,A.lvl()); G.score=0; G.state='play'; reset(); A.music(TUNE); A.sfx('select'); if(G.level>1){ G.msg='Continuing at level '+G.level; G.msgT=2.6; } }
 A.onKey(function(k,d){
-  if(G.state==='ready'){ if(k==='ok'&&d) start(); return; }
+  if(G.state==='ready'){ if(k==='ok'&&d) start(); else if((k==='up'||k==='down')&&d&&A.lvl()>1){ A.clearLvl(); start(); } return; }
   if(G.state==='play'&&G.over&&d&&k==='ok'&&G.wait<=0){ if(G.over==='win'){ G.level++; } reset(); A.music(TUNE); }
 });
 var WL=52, WD=30, WR=27, KS=60, CD=7.5, I=9000;
@@ -97,5 +97,5 @@ function draw(g){
   if(G.over==='crash'||G.over==='time'||G.over==='win'){ var tt=G.over==='win'?'LEVEL '+G.level+' COMPLETE':G.over==='crash'?'CRASHED':'OUT OF TIME'; A.panel(g,tt,G.over==='win'?['Coins '+G.collected+'   Time bonus '+G.bonus,'Score '+G.score+'   Best '+G.best,'Press OK for the next level']:['Score '+G.score+'   Best '+G.best,'Press OK to try again']); }
   if(G.state==='ready') A.panel(g,'MONSTER RUN',['Right: gas   Left: brake   Up/Down: tilt in the air   OK: nitro','Reach the finish line before time runs out. Do not land on your roof.','Best '+G.best,'Press OK to start']);
 }
-reset(); A.run({update:update,draw:draw}); window.__G=G; window.__start=start; window.__reset=reset;
+reset(); A.run({update:update,draw:draw}); window.__G=G; A.lvlName='level'; A.lvlFn=function(){ return G.level+(G.over==='win'?1:0); }; window.__start=start; window.__reset=reset;
 })();
