@@ -9,10 +9,10 @@ function setup(){
   for(var i=0;i<c.length;i++){ var dir=i%2?-1:1; G.balls.push(mk(250+i*300+(lv%2)*80,200+i*20,c[i],dir*(150+Math.min(lv,8)*8),0)); }
   G.px=640; G.harp=null; G.time=50+Math.min(lv,5)*5; G.inv=1.2;
 }
-function start(){ G.level=1;G.lives=3;G.score=0;G.state='play'; setup(); A.music(TUNE); A.sfx('select'); }
+function start(){ G.level=Math.max(1,A.lvl());G.lives=3;G.score=0;G.state='play'; setup(); A.music(TUNE); A.sfx('select'); if(G.level>1){ G.msg='Continuing at level '+G.level; G.msgT=2.6; } }
 function lose(){ G.lives--; A.sfx('lose'); if(G.lives<=0){ G.state='over'; A.stopMusic(); if(G.score>G.best){G.best=G.score;A.setBest(G.score);} } else { setup(); G.msg='Life lost'; G.msgT=1.2; } }
 A.onKey(function(k,d){
-  if(G.state==='ready'||G.state==='over'){ if(k==='ok'&&d) start(); return; }
+  if(G.state==='ready'||G.state==='over'){ if(k==='ok'&&d) start(); else if((k==='up'||k==='down')&&d&&A.lvl()>1){ A.clearLvl(); start(); } return; }
   if(k==='ok'&&d&&!G.harp){ G.harp={x:G.px,top:FLOOR,hold:0}; A.sfx('shoot'); }
 });
 function update(dt){
@@ -62,5 +62,5 @@ function draw(g){
   if(G.state==='ready') A.panel(g,'BUBBLE POP',['Left / Right: move   OK: fire the harpoon','Pop every bubble before the timer runs out','Best '+G.best,'Press OK to start']);
   if(G.state==='over') A.panel(g,'GAME OVER',['Score '+G.score+'   Level '+G.level,'Best '+G.best,'Press OK to play again']);
 }
-A.run({update:update,draw:draw}); window.__G=G; window.__start=start;
+A.run({update:update,draw:draw}); window.__G=G; A.lvlName='level'; A.lvlFn=function(){ return G.level; }; window.__start=start;
 })();
