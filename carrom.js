@@ -17,7 +17,7 @@ function striker(){ return G.balls[0]; }
 function baseY(){ return G.turn===0?CY+BASE:CY-BASE; }
 function placeStriker(){ var s=striker(); s.out=false; s.vx=s.vy=0; s.x=CX+G.sx; s.y=baseY(); }
 function start(){ rack(); G.turn=0; G.pocketed=[[],[]]; G.pendingQ=[false,false]; G.qDone=-1; G.winner=-1; G.state='play'; newTurn(0,'Your turn: place the striker'); A.music(TUNE); A.sfx('select'); }
-function newTurn(t,msg){ G.turn=t; G.phase='place'; G.sx=0; G.aim=t===0?-Math.PI/2:Math.PI/2; G.power=0; G.charging=false; G.pdir=1; placeStriker(); G.msg=msg||''; G.msgT=2.2; if(t===1){ G.cpuT=0.9; G.cpuPlan=null; } }
+function newTurn(t,msg){ G.fine=false; G.turn=t; G.phase='place'; G.sx=0; G.aim=t===0?-Math.PI/2:Math.PI/2; G.power=0; G.charging=false; G.pdir=1; placeStriker(); G.msg=msg||''; G.msgT=2.2; if(t===1){ G.cpuT=0.9; G.cpuPlan=null; } }
 function free(x,y,r){ for(var i=1;i<G.balls.length;i++){ var b=G.balls[i]; if(!b.out&&Math.hypot(b.x-x,b.y-y)<r+b.r+1) return false; } return true; }
 function fire(a,p){ var s=striker(); var v=200+1350*p; s.vx=Math.cos(a)*v; s.vy=Math.sin(a)*v; G.phase='moving'; G.shot={own:0,opp:0,queen:false,striker:false,hits:0}; A.sfx('hit'); }
 function anyMoving(){ for(var i=0;i<G.balls.length;i++){ var b=G.balls[i]; if(!b.out&&(Math.abs(b.vx)+Math.abs(b.vy)>6)) return true; } return false; }
@@ -79,6 +79,7 @@ A.onKey(function(k,d){
   if(G.state==='ready'||G.state==='over'){ if(k==='ok'&&d) start(); return; }
   if(G.state!=='play'||G.turn!==0||G.phase==='moving') return;
   if(G.phase==='place'){ if(k==='ok'&&d){ if(free(striker().x,striker().y,RS)){ G.phase='aim'; G.aim=-Math.PI/2; A.sfx('select'); G.msg=''; } else A.sfx('wrong'); } return; }
+  if(G.turn===0&&k==='down'&&d&&(G.phase==='aim'||G.phase==='place')){ G.fine=!G.fine; A.sfx('select'); return; }
   if(G.phase==='aim'){
     if(k==='up'&&d){ G.phase='place'; G.charging=false; G.power=0; return; }
     if(k==='ok'){ if(d){ G.charging=true; G.power=0.05; G.pdir=1; } else if(G.charging){ G.charging=false; if(G.power>0.08){ fire(G.aim,G.power); } G.power=0; } }
@@ -89,8 +90,8 @@ function update(dt){
   if(G.phase==='moving'){ phys(dt); if(!anyMoving()) ended(); return; }
   if(G.turn===0){
     var dir=(A.held.right?1:0)-(A.held.left?1:0);
-    if(G.phase==='place'){ G.sx=Math.max(-BX,Math.min(BX,G.sx+dir*260*dt)); placeStriker(); }
-    else { G.aim+=dir*(G.charging?0.35:1.1)*dt; G.aim=Math.max(-Math.PI/2-1.25,Math.min(-Math.PI/2+1.25,G.aim)); if(G.charging){ G.power+=G.pdir*0.95*dt; if(G.power>=1){ G.power=1; G.pdir=-1; } if(G.power<=0.05){ G.power=0.05; G.pdir=1; } } }
+    if(G.phase==='place'){ G.sx=Math.max(-BX,Math.min(BX,G.sx+dir*(G.fine?70:260)*dt)); placeStriker(); }
+    else { G.aim+=dir*(G.fine?(G.charging?0.06:0.14):(G.charging?0.35:1.1))*dt; G.aim=Math.max(-Math.PI/2-1.25,Math.min(-Math.PI/2+1.25,G.aim)); if(G.charging){ G.power+=G.pdir*0.95*dt; if(G.power>=1){ G.power=1; G.pdir=-1; } if(G.power<=0.05){ G.power=0.05; G.pdir=1; } } }
   } else {
     G.cpuT-=dt; if(G.cpuT>0) return;
     if(!G.cpuPlan){ G.cpuPlan=planCpu(); G.sx=G.cpuPlan.sx; placeStriker(); G.aim=G.cpuPlan.ang; G.phase='aim'; G.cpuT=0.9; return; }
@@ -124,9 +125,9 @@ function draw(g){
   else if(G.pendingQ[0]||G.pendingQ[1]) A.text(g,'Queen: cover it!',G.pendingQ[0]?150:1130,238,24,'#ff8a80','center');
   if(G.state==='play'&&G.turn===0&&G.phase!=='moving'){
     g.fillStyle='rgba(255,255,255,0.15)'; g.fillRect(30,520,240,16); g.fillStyle=G.power>0.75?'#ff5252':'#69f0ae'; g.fillRect(30,520,240*G.power,16);
-    var hint=G.phase==='place'?['Left/Right: slide striker','OK: lock position']:['Left/Right: aim','Hold OK: power, release','to strike','Up: move striker']; for(var h=0;h<hint.length;h++) A.text(g,hint[h],150,570+h*30,21,'#c8d4f5','center'); }
+    var hint=G.phase==='place'?['Left/Right: slide striker','Down: fine slide '+(G.fine?'ON':'off'),'OK: lock position']:['Left/Right: aim','Down: fine aim '+(G.fine?'ON':'off'),'Hold OK: power, release','to strike','Up: move striker']; for(var h=0;h<hint.length;h++) A.text(g,hint[h],150,570+h*30,21,'#c8d4f5','center'); }
   if(G.msgT>0&&G.msg) A.text(g,G.msg,640,32,28,'#fff','center');
-  if(G.state==='ready') A.panel(g,'CARROM',['Pocket your 9 white coins before the CPU gets its 9 black.','Pocket the red queen, then a coin, to cover it.','Left/Right: slide and aim   Hold OK: power, release to strike','Best wins '+G.best,'Press OK to play']);
+  if(G.state==='ready') A.panel(g,'CARROM',['Pocket your 9 white coins before the CPU gets its 9 black.','Pocket the red queen, then a coin, to cover it.','Left/Right: slide and aim   Down: fine/coarse   Hold OK: power, release','Best wins '+G.best,'Press OK to play']);
   if(G.state==='over') A.panel(g,G.winner===0?'YOU WIN':'CPU WINS',['Total wins '+G.best,'Press OK for a new game']);
 }
 A.run({update:update,draw:draw}); window.__G=G; window.__start=start;
