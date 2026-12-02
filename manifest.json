@@ -72,6 +72,33 @@
    "glyph": "C",
    "color": "#6D4C41",
    "url": "carrom.html"
+  },
+  {
+   "id": "connect4",
+   "title": "Connect Four",
+   "sub": "4 in a row, 2 players",
+   "icon": "connect4",
+   "glyph": "4",
+   "color": "#C62828",
+   "url": "connect4.html"
+  },
+  {
+   "id": "dots",
+   "title": "Dots & Boxes",
+   "sub": "Claim the most boxes, 2 players",
+   "icon": "dots",
+   "glyph": "D",
+   "color": "#37474F",
+   "url": "dots.html"
+  },
+  {
+   "id": "golf",
+   "title": "Mini Golf",
+   "sub": "6 holes, 2 players",
+   "icon": "golf",
+   "glyph": "G",
+   "color": "#00796B",
+   "url": "golf.html"
   }
  ]
 }
