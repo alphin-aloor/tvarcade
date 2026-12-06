@@ -32,6 +32,7 @@
     {"id": "racer", "section": "others", "title": "Rural Racer", "sub": "Top-down 3-lap racing", "icon": "racer", "glyph": "R", "color": "#33691E", "url": "racer.html"},
     {"id": "zombie", "section": "others", "title": "Zombie Street", "sub": "Top-down survival, auto-aim", "icon": "zombie", "glyph": "Z", "color": "#2E7D32", "url": "zombie.html"},
     {"id": "zombie3d", "section": "others", "title": "Zombie Street 3D", "sub": "3D survival, auto-aim", "icon": "zombie", "glyph": "Z", "color": "#1B5E20", "url": "zombie3d.html"},
+    {"id": "city", "section": "others", "title": "City Rush", "sub": "3D open-city driving, beat the clock", "icon": "city", "glyph": "D", "color": "#F9A825", "url": "city.html"},
     {"id": "carrom", "section": "others", "title": "Carrom", "sub": "Flick coins into the pockets", "icon": "carrom", "glyph": "C", "color": "#6D4C41", "url": "carrom.html"}
   ],
   "bounce": {"cols_base": 66, "cols_step": 8, "cols_max": 150, "proc_from": 4}
