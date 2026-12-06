@@ -30,6 +30,7 @@
     {"id": "raft", "section": "others", "title": "Raft Battle", "sub": "Bomb the pirate rafts", "icon": "raft", "glyph": "R", "color": "#BF360C", "url": "raft.html"},
     {"id": "trucks", "section": "others", "title": "Monster Run", "sub": "Nitro truck hill racer", "icon": "trucks", "glyph": "M", "color": "#B71C1C", "url": "trucks.html"},
     {"id": "racer", "section": "others", "title": "Rural Racer", "sub": "Top-down 3-lap racing", "icon": "racer", "glyph": "R", "color": "#33691E", "url": "racer.html"},
+    {"id": "zombie", "section": "others", "title": "Zombie Street", "sub": "Top-down survival, auto-aim", "icon": "zombie", "glyph": "Z", "color": "#2E7D32", "url": "zombie.html"},
     {"id": "carrom", "section": "others", "title": "Carrom", "sub": "Flick coins into the pockets", "icon": "carrom", "glyph": "C", "color": "#6D4C41", "url": "carrom.html"}
   ],
   "bounce": {"cols_base": 66, "cols_step": 8, "cols_max": 150, "proc_from": 4}
