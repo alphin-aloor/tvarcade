@@ -222,6 +222,34 @@ var PROF={
   cab:[{l:-8,z0:7.6,z1:9.6,w0:5.7,w1:4.8},{l:-5,z0:7.6,z1:11.8,w0:5.8,w1:4.9},{l:1.5,z0:7.4,z1:11.8,w0:5.8,w1:4.9},{l:6,z0:7.2,z1:7.8,w0:5.8,w1:5.3}],cabTop:['glass','body','glass']}
 };
 var GLASS=[22,30,44];
+
+// ---- photoreal pre-rendered car sprites (36 angles player, 12 traffic). Models credited in CREDITS.txt ----
+var SPI={}, SPN={patrol:36,mx5:36,'86':36,t0:12,t1:12,t2:12};
+var SPD=window.__CRSPD=window.__CRSPD||{};
+var SPBASE='https://alphin-aloor.github.io/tvarcade/';
+try{ var cs=document.currentScript; if(cs&&cs.src) SPBASE=cs.src.replace(/[^\/]*$/,''); }catch(e){}
+['city_spr_patrol.js','city_spr_mx5.js','city_spr_86.js','city_spr_traffic.js'].forEach(function(f){ var sc=document.createElement('script'); sc.async=true; sc.src=SPBASE+f+'?v=1'; (document.head||document.body).appendChild(sc); });
+var SPL={patrol:{L:35,z:6.3},mx5:{L:28.5,z:3.6},'86':{L:30,z:4.3},t0:{L:30,z:4.3},t1:{L:30,z:4.3},t2:{L:28.5,z:3.6}};
+function wrapA2(x){ return ((x+Math.PI*3)%(Math.PI*2))-Math.PI; }
+function spr(key,x,y,a,brk,shad){
+  var im=SPI[key]; if(!im){ if(!SPD[key]) return false; im=SPI[key]=new Image(); im.src=SPD[key]; return false; } if(!im.complete||!im.naturalWidth) return false;
+  var dx=x-cam.x, dy=y-cam.y, d=dx*cam.fx+dy*cam.fy; if(d<NEAR+6) return true;
+  var lat=dx*cam.rx+dy*cam.ry, sc=F/d, Lc=SPL[key], N=SPN[key];
+  var sx=W/2+lat*sc, sy=cam.hy-(Lc.z-cam.cz)*sc;
+  var dd=wrapA2(a-cam.a), fr=Math.round(dd/(Math.PI*2)*N); fr=((fr%N)+N)%N;
+  var CW=im.naturalWidth/6, rows=Math.ceil(N/6), CH=im.naturalHeight/rows;
+  var dw=1.364*Lc.L*sc, dh=dw*CH/CW;
+  if(sx+dw/2<0||sx-dw/2>W) return true;
+  // soft contact shadow
+  var gy=cam.hy+cam.cz*sc;
+  g.save(); g.globalAlpha=0.38; g.fillStyle='#0a0c14'; g.beginPath(); g.ellipse(sx,gy,dw*0.34,dw*0.075,0,0,6.2832); g.fill(); g.restore();
+  g.drawImage(im,(fr%6)*CW,Math.floor(fr/6)*CH,CW,CH,sx-dw/2,sy-dh/2,dw,dh);
+  if(brk&&Math.cos(dd)>0.25){ var rl=Lc.L*0.5, c=Math.cos(a), s=Math.sin(a);
+    for(var q=-1;q<=1;q+=2){ var px=x-c*rl*0.96-s*q*Lc.L*0.17, py=y-s*rl*0.96+c*q*Lc.L*0.17, ddp=(px-cam.x)*cam.fx+(py-cam.y)*cam.fy; if(ddp<NEAR) continue;
+      var lx=W/2+((px-cam.x)*cam.rx+(py-cam.y)*cam.ry)*F/ddp, ly=cam.hy-(Lc.z*1.08-cam.cz)*F/ddp, rr=Lc.L*0.16*F/ddp+2;
+      var rg=g.createRadialGradient(lx,ly,0,lx,ly,rr*2.2); rg.addColorStop(0,'rgba(255,60,40,0.85)'); rg.addColorStop(1,'rgba(255,40,30,0)'); g.fillStyle=rg; g.fillRect(lx-rr*2.2,ly-rr*2.2,rr*4.4,rr*4.4); } }
+  return true;
+}
 function drawPlayer(it){
   var x=it.x,y=it.y,a=it.a,brk=it.brk,t=G.car.id,col=G.car.col,c=Math.cos(a),s=Math.sin(a), P=PROF[t];
   var B=function(lo,wo,hl,hw,z0,z1,cl,o){ obox2(x,y,a,lo,wo,hl,hw,z0,z1,cl,o||{roof:cl}); };
@@ -431,7 +459,7 @@ function drawWorld(){
     else if(it.t===1){ box(it.x-1.5,it.y-1.5,it.x+1.5,it.y+1.5,0,10,[100,70,40],{}); box(it.x-9,it.y-9,it.x+9,it.y+9,10,26,[44,122,56],{roof:[70,160,80]}); if(Q>=1) box(it.x-6,it.y-6,it.x+6,it.y+6,26,38,[56,142,66],{roof:[84,176,92]}); }
     else if(it.t===3){ box(it.x-0.9,it.y-0.9,it.x+0.9,it.y+0.9,0,30,[80,82,88],{}); box(it.x-2.4,it.y-2.4,it.x+2.4,it.y+2.4,30,32,[255,240,190],{});
       if(Q>=1&&it.d>20&&it.d<420){ var sc3=F/it.d, lx=W/2+((it.x-cam.x)*cam.rx+(it.y-cam.y)*cam.ry)*sc3, ly=cam.hy-(31-cam.cz)*sc3; var lg=g.createRadialGradient(lx,ly,0,lx,ly,16*sc3+3); lg.addColorStop(0,'rgba(255,240,180,0.55)'); lg.addColorStop(1,'rgba(255,240,180,0)'); g.fillStyle=lg; g.fillRect(lx-18*sc3-3,ly-18*sc3-3,36*sc3+6,36*sc3+6); } }
-    else if(it.pl) drawPlayer(it); else drawCar(it.x,it.y,it.a,it.col,0,it.brk);
+    else if(it.pl){ if(!spr(G.car.id,it.x,it.y,it.a,it.brk)) drawPlayer(it); } else { var ti='t'+(((it.col[0]+it.col[2])|0)%3); if(!spr(ti,it.x,it.y,it.a,it.brk)) drawCar(it.x,it.y,it.a,it.col,0,it.brk); }
   }
   // checkpoint beam
   if(G.cpt&&G.state==='play'){ var ct=G.cpt, pu=0.6+0.4*Math.sin(G.t*6);
@@ -462,7 +490,7 @@ function hud(){
 function drawSelect(){
   var C=CARS[G.sel], i;
   g.fillStyle='rgba(6,8,20,0.55)'; g.fillRect(0,0,W,96); g.fillRect(0,470,W,H-470);
-  A.text(g,'CHOOSE YOUR CAR',W/2,62,50,'#ffd54f','center');
+  A.text(g,'CHOOSE YOUR CAR',W/2,62,50,'#ffd54f','center'); A.text(g,'Models via Sketchfab, CC BY 4.0: Nieve5677 (86), Res1n (MX-5), DR1KING100K (Patrol). Recoloured, rendered to images.',W/2,86,14,'#8c9bc4','center');
   A.text(g,C.name,W/2,520,40,'#fff','center'); A.text(g,C.sub,W/2,556,24,'#c8d4f5','center');
   var lab=['TOP SPEED','HANDLING','ACCELERATION','TOUGHNESS'];
   for(i=0;i<4;i++){ var bx=i<2?210:690, by=592+(i%2)*44; A.text(g,lab[i],bx,by+16,20,'#9fb4e8','left'); g.fillStyle='rgba(255,255,255,0.15)'; g.fillRect(bx+200,by,230,18); g.fillStyle='#69f0ae'; g.fillRect(bx+200,by,230*C.st[[0,1,2,3][i]],18); }
