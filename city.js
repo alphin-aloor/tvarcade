@@ -149,65 +149,133 @@ var CARS=[
  {id:'86',name:'TOYOTA 86',sub:'Orange coupe. Highest top speed, balanced.',col:[238,104,18],vmax:250,acc:166,steer:1.0,nit:360,tough:1.0,st:[1.0,0.8,0.75,0.5],horn:[380,480]}
 ];
 function lite(c,k){ return [Math.min(255,c[0]*k|0),Math.min(255,c[1]*k|0),Math.min(255,c[2]*k|0)]; }
+var LD=(function(){ var v=[0.5,0.35,0.8], l=Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]); return [v[0]/l,v[1]/l,v[2]/l]; })();
+function fpoly(P,col,ctr,amb){
+  var a=P[0],b=P[1],c2=P[2], ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2], vx=c2[0]-a[0],vy=c2[1]-a[1],vz=c2[2]-a[2];
+  var nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, ln=Math.sqrt(nx*nx+ny*ny+nz*nz); if(ln<1e-6) return;
+  nx/=ln; ny/=ln; nz/=ln; var cx=0,cy=0,cz=0,i; for(i=0;i<P.length;i++){ cx+=P[i][0]; cy+=P[i][1]; cz+=P[i][2]; } cx/=P.length; cy/=P.length; cz/=P.length;
+  if(nx*(cx-ctr[0])+ny*(cy-ctr[1])+nz*(cz-ctr[2])<0){ nx=-nx; ny=-ny; nz=-nz; }
+  if(nx*(cam.x-cx)+ny*(cam.y-cy)+nz*(cam.cz-cz)<=0) return;
+  var d=nx*LD[0]+ny*LD[1]+nz*LD[2]; var sh=(amb||0.42)+0.66*(d>0?d:0)+0.1*(nz>0.5?nz:0); if(sh>1.12) sh=1.12;
+  poly(P,fogc(col,depth(cx,cy),sh));
+}
+function subdiv(st){ var out=[],n=st.length,i,k,f=['l','z0','z1','w0','w1'];
+  for(i=0;i<n-1;i++){ var p0=st[Math.max(0,i-1)],p1=st[i],p2=st[i+1],p3=st[Math.min(n-1,i+2)]; out.push(p1);
+    for(k=1;k<3;k++){ var t=k/3,t2=t*t,t3=t2*t,o={}; for(var q=0;q<5;q++){ var a0=p0[f[q]],a1=p1[f[q]],a2=p2[f[q]],a3=p3[f[q]]; o[f[q]]=0.5*((2*a1)+(-a0+a2)*t+(2*a0-5*a1+4*a2-a3)*t2+(-a0+3*a1-3*a2+a3)*t3); } out.push(o); } }
+  out.push(st[n-1]); return out; }
+function loft(x,y,a,st0,sideCol,topCols,ctr,bev){
+  var c=Math.cos(a), s=Math.sin(a), i, F2=[], st=[], tc=[];
+  var sub=subdiv(st0); for(i=0;i<sub.length;i++){ st.push(sub[i]); } for(i=0;i<st0.length-1;i++){ tc.push(topCols[i],topCols[i],topCols[i]); }
+  var n=st.length;
+  function Wp(l,w,z){ return [x+c*l-s*w, y+s*l+c*w, z]; }
+  function sq(p,q,sg){ var out=[]; var b0=bev?Math.min(1.1,(p.z1-p.z0)*0.3):0, b1=bev?Math.min(1.1,(q.z1-q.z0)*0.3):0, tw=bev?0.82:1;
+    // lower side
+    out.push({P:[Wp(p.l,sg*p.w0,p.z0),Wp(q.l,sg*q.w0,q.z0),Wp(q.l,sg*q.w1,q.z1-b1),Wp(p.l,sg*p.w1,p.z1-b0)],c:sideCol,flip:sg<0});
+    if(bev) out.push({P:[Wp(p.l,sg*p.w1,p.z1-b0),Wp(q.l,sg*q.w1,q.z1-b1),Wp(q.l,sg*q.w1*tw,q.z1),Wp(p.l,sg*p.w1*tw,p.z1)],c:sideCol,flip:sg<0});
+    return out; }
+  for(i=0;i<n-1;i++){ var p=st[i], q=st[i+1], tw2=bev?0.82:1, col=tc[i]||sideCol;
+    F2.push({P:[Wp(p.l,-p.w1*tw2,p.z1),Wp(p.l,p.w1*tw2,p.z1),Wp(q.l,q.w1*tw2,q.z1),Wp(q.l,-q.w1*tw2,q.z1)],c:col});
+    F2=F2.concat(sq(p,q,1),sq(p,q,-1)); }
+  var f0=st[0], f1=st[n-1];
+  F2.push({P:[Wp(f0.l,-f0.w0,f0.z0),Wp(f0.l,f0.w0,f0.z0),Wp(f0.l,f0.w1,f0.z1),Wp(f0.l,-f0.w1,f0.z1)],c:sideCol});
+  F2.push({P:[Wp(f1.l,-f1.w0,f1.z0),Wp(f1.l,-f1.w1,f1.z1),Wp(f1.l,f1.w1,f1.z1),Wp(f1.l,f1.w0,f1.z0)],c:sideCol});
+  var cc=[x+c*ctr,y+s*ctr,0];
+  for(i=0;i<F2.length;i++){ var P=F2[i].P; F2[i].d=depth((P[0][0]+P[2][0])/2,(P[0][1]+P[2][1])/2); }
+  F2.sort(function(u,v2){ return v2.d-u.d; });
+  for(i=0;i<F2.length;i++) fpoly(F2[i].P,F2[i].c,cc,0.4);
+}
+function wheel3(x,y,a,lo,wo,r,wd,rot,detail){
+  var c=Math.cos(a), s=Math.sin(a), N=detail?12:8, k, side=wo>0?1:-1;
+  function Wp(l,w,z){ return [x+c*(lo+l)-s*w, y+s*(lo+l)+c*w, z]; }
+  var ctr=[x+c*lo-s*wo,y+s*lo+c*wo,r], ow=wo+side*wd/2, iw=wo-side*wd/2, ring=[];
+  for(k=0;k<N;k++){ var th=k/N*6.2832+rot; ring.push([r*Math.cos(th),r+r*Math.sin(th)]); }
+  var tire=[28,28,32];
+  for(k=0;k<N;k++){ var p=ring[k], q=ring[(k+1)%N]; fpoly([Wp(p[0],iw,p[1]),Wp(q[0],iw,q[1]),Wp(q[0],ow,q[1]),Wp(p[0],ow,p[1])],tire,ctr,0.5); }
+  var outer=[]; for(k=0;k<N;k++) outer.push(Wp(ring[k][0],ow,ring[k][1])); fpoly(side>0?outer:outer.slice().reverse(),[36,36,40],ctr,0.55);
+  if(detail){ var rr=0.66, ow2=ow+side*0.06, rim=[], hub=[]; for(k=0;k<N;k++){ var th2=k/N*6.2832+rot; rim.push(Wp(r*rr*Math.cos(th2),ow2,r+r*rr*Math.sin(th2))); }
+    fpoly(side>0?rim:rim.slice().reverse(),[190,193,200],ctr,0.7);
+    for(k=0;k<5;k++){ var t0=rot+k*1.2566+0.28, t1=rot+(k+1)*1.2566-0.28, rin=0.2, w3=ow2+side*0.04;
+      var tri=[Wp(r*rin*Math.cos(t0),w3,r+r*rin*Math.sin(t0)),Wp(r*rr*0.92*Math.cos(t0),w3,r+r*rr*0.92*Math.sin(t0)),Wp(r*rr*0.92*Math.cos(t1),w3,r+r*rr*0.92*Math.sin(t1)),Wp(r*rin*Math.cos(t1),w3,r+r*rin*Math.sin(t1))];
+      fpoly(side>0?tri:tri.slice().reverse(),[48,50,56],ctr,0.6); } }
+}
+var PROF={
+ patrol:{L:15,wr:4.7,wlo:[8.8,-9.0],ww:7.1,
+  body:[{l:-14.6,z0:4.0,z1:12.4,w0:6.9,w1:6.9},{l:0,z0:3.6,z1:12.6,w0:7.0,w1:7.0},{l:6,z0:3.6,z1:12.4,w0:7.0,w1:6.9},{l:12.2,z0:3.6,z1:13.0,w0:6.8,w1:6.7},{l:14.6,z0:4.0,z1:11.2,w0:6.6,w1:6.5}],
+  cab:[{l:-13.8,z0:12.4,z1:19.0,w0:6.9,w1:6.5},{l:3.2,z0:12.4,z1:19.2,w0:6.9,w1:6.5},{l:6.6,z0:12.6,z1:13.2,w0:6.9,w1:6.6}],cabTop:['body','glass']},
+ mx5:{L:13.4,wr:3.3,wlo:[8.2,-8.0],ww:6.3,
+  body:[{l:-12.8,z0:2.8,z1:6.0,w0:5.2,w1:4.8},{l:-10.4,z0:2.5,z1:7.4,w0:6.3,w1:5.7},{l:-4.5,z0:2.4,z1:7.6,w0:6.6,w1:6.1},{l:0,z0:2.4,z1:6.7,w0:6.6,w1:6.1},{l:4.6,z0:2.4,z1:7.5,w0:6.6,w1:5.9},{l:9,z0:2.4,z1:7.0,w0:6.5,w1:5.3},{l:12.8,z0:2.9,z1:5.3,w0:5.7,w1:4.7},{l:13.5,z0:3.1,z1:4.3,w0:4.9,w1:4.1}],
+  cab:[{l:2.0,z0:7.4,z1:10.9,w0:5.7,w1:5.2},{l:4.6,z0:7.5,z1:7.7,w0:5.9,w1:5.6}],cabTop:['glass']},
+ '86':{L:13.6,wr:3.5,wlo:[8.4,-8.4],ww:6.3,
+  body:[{l:-13.3,z0:3.0,z1:7.6,w0:5.8,w1:5.4},{l:-11,z0:2.6,z1:8.7,w0:6.5,w1:5.9},{l:-6,z0:2.4,z1:8.3,w0:6.7,w1:6.3},{l:0,z0:2.4,z1:7.6,w0:6.8,w1:6.5},{l:5,z0:2.4,z1:7.3,w0:6.8,w1:6.5},{l:9.2,z0:2.4,z1:6.6,w0:6.6,w1:6.0},{l:12.6,z0:2.9,z1:5.2,w0:6.0,w1:5.2},{l:13.7,z0:3.1,z1:4.2,w0:5.2,w1:4.6}],
+  cab:[{l:-9.4,z0:8.2,z1:8.6,w0:5.6,w1:5.2},{l:-5.8,z0:8.2,z1:11.8,w0:5.9,w1:4.6},{l:0.4,z0:7.8,z1:12.5,w0:6.0,w1:4.7},{l:2.4,z0:7.5,z1:12.4,w0:6.0,w1:4.7},{l:6.4,z0:7.3,z1:7.6,w0:6.0,w1:5.5}],cabTop:['glass','body','body','glass']},
+ sedan:{L:13,wr:3.3,wlo:[8,-8],ww:6.3,
+  body:[{l:-13,z0:2.8,z1:6.6,w0:5.9,w1:5.6},{l:-10,z0:2.4,z1:7.8,w0:6.6,w1:6.2},{l:5,z0:2.4,z1:7.4,w0:6.6,w1:6.2},{l:11,z0:2.6,z1:6.2,w0:6.3,w1:5.6},{l:13,z0:3,z1:5,w0:5.6,w1:5}],
+  cab:[{l:-8,z0:7.6,z1:9.6,w0:5.7,w1:4.8},{l:-5,z0:7.6,z1:11.8,w0:5.8,w1:4.9},{l:1.5,z0:7.4,z1:11.8,w0:5.8,w1:4.9},{l:6,z0:7.2,z1:7.8,w0:5.8,w1:5.3}],cabTop:['glass','body','glass']}
+};
+var GLASS=[22,30,44];
 function drawPlayer(it){
-  var x=it.x,y=it.y,a=it.a,brk=it.brk,t=G.car.id,col=G.car.col,c=Math.cos(a),s=Math.sin(a);
+  var x=it.x,y=it.y,a=it.a,brk=it.brk,t=G.car.id,col=G.car.col,c=Math.cos(a),s=Math.sin(a), P=PROF[t];
   var B=function(lo,wo,hl,hw,z0,z1,cl,o){ obox2(x,y,a,lo,wo,hl,hw,z0,z1,cl,o||{roof:cl}); };
-  var dk=[24,24,28], gl=[30,40,58], gy=[120,122,128], tl=brk?[255,56,44]:[176,24,24], hd=[255,248,210];
-  function wheels(lo1,lo2,wo,r,hlw,wid){ var L=[lo1,lo2], W=[wo,-wo]; for(var i=0;i<2;i++) for(var j=0;j<2;j++){ B(L[i],W[j],hlw,wid,0,r*2,dk,{}); B(L[i],W[j]+(W[j]>0?0.9:-0.9),hlw*0.6,wid*0.5,r*0.6,r*1.4,[170,172,178],{}); } }
+  var dk=[24,24,28], gy=[120,122,128], tl=brk?[255,56,44]:[170,22,24], hd=[255,248,214];
+  var camW=(cam.x-x)*(-s)+(cam.y-y)*c, ns=camW>0?1:-1, rot=G.wr||0, i;
+  function wh(sg){ for(var k=0;k<2;k++) wheel3(x,y,a,P.wlo[k],P.ww*sg,P.wr,t==='patrol'?3.0:2.6,rot,1); }
+  wh(-ns);
+  var gl=G.car.id==='mx5'?[Math.min(255,col[0]*1.0|0),0,0]:0;
+  loft(x,y,a,P.body,col,[],0,1);
+  var tops=P.cabTop.map(function(k){ return k==='body'?col:GLASS; });
+  loft(x,y,a,P.cab,t==='mx5'?col:GLASS,tops,0,0);
+  wh(ns);
   if(t==='patrol'){
-    wheels(8.8,-9.2,7.6,4.6,3.0,1.5);
-    B(0,0,14,7.0,3.5,10.4,col);                 // lower body
-    B(6.5,0,7.2,6.8,10.4,11.6,lite(col,1.25));   // hood
-    B(-3.2,0,8.2,6.8,11.6,16.6,gl,{roof:gl});    // glasshouse
-    B(-3.4,0,8.4,7.0,16.6,17.6,col);             // roof
-    B(-3.4,0,6.6,0.5,17.6,18.8,gy,{}); B(-3.4,3.6,6.6,0.5,17.6,18.8,gy,{}); B(-3.4,-3.6,6.6,0.5,17.6,18.8,gy,{}); B(-0.5,0,0.5,4.4,17.6,18.8,gy,{}); B(-6.5,0,0.5,4.4,17.6,18.8,gy,{});
-    B(14.7,0,0.8,6.3,3.4,8.2,[70,72,78],{});     // bull bar
-    B(14.5,0,0.6,5.0,8.2,9.4,[70,72,78],{});
-    B(14.1,0,0.4,4.4,5,8.6,[10,10,12],{});       // grille
-    B(14.0,5.2,0.6,1.4,7.4,10.4,hd,{}); B(14.0,-5.2,0.6,1.4,7.4,10.4,hd,{});
-    B(14.0,6.6,0.4,0.6,5,6.4,[255,170,40],{});   B(14.0,-6.6,0.4,0.6,5,6.4,[255,170,40],{});
-    B(-14.6,5.8,0.5,0.9,6,13,tl,{}); B(-14.6,-5.8,0.5,0.9,6,13,tl,{});
-    B(-15.3,0,1.3,3.1,5.5,13.3,dk,{}); B(-16.6,0,0.2,2.0,7.5,11.3,[150,152,158],{}); // spare wheel
-    B(8.5,7.4,0.6,0.3,11,19.5,gy,{});             // snorkel
-    B(0,7.6,8,0.6,3.2,4.2,gy,{}); B(0,-7.6,8,0.6,3.2,4.2,gy,{}); // side steps
-    B(9.5,7.4,0.8,0.5,12.2,14.2,col,{}); B(9.5,-7.4,0.8,0.5,12.2,14.2,col,{}); // mirrors
+    B(-3.6,0,6.4,0.5,19.2,20.4,gy,{}); B(-3.6,3.7,6.4,0.5,19.2,20.4,gy,{}); B(-3.6,-3.7,6.4,0.5,19.2,20.4,gy,{}); B(-0.5,0,0.5,4.6,19.2,20.4,gy,{}); B(-7,0,0.5,4.6,19.2,20.4,gy,{});
+    B(14.9,0,0.8,6.3,3.6,8.4,[70,72,78],{}); B(14.6,0,0.6,5.0,8.4,9.6,[70,72,78],{});
+    B(14.7,0,0.3,4.6,5.2,8.6,[8,8,10],{}); for(i=-2;i<=2;i++) B(14.95,i*1.7,0.1,0.35,5.4,8.4,[90,92,98],{});
+    B(14.3,5.4,0.5,1.5,8.0,11.4,hd,{}); B(14.3,-5.4,0.5,1.5,8.0,11.4,hd,{});
+    B(14.4,6.7,0.4,0.6,5.2,6.8,[255,170,40],{}); B(14.4,-6.7,0.4,0.6,5.2,6.8,[255,170,40],{});
+    B(-14.8,5.8,0.5,0.9,6,13,tl,{}); B(-14.8,-5.8,0.5,0.9,6,13,tl,{});
+    B(-15.5,0,1.3,3.2,6,14,dk,{}); B(-16.8,0,0.2,2.1,8,12,[150,152,158],{});
+    B(15.0,0,0.2,2.6,3.8,4.8,[235,235,235],{});
+    B(8.8,7.5,0.6,0.3,12,21,gy,{}); B(8.8,7.5,0.6,0.3,20,21.4,dk,{});
+    B(0,7.7,8.2,0.7,3.4,4.4,gy,{}); B(0,-7.7,8.2,0.7,3.4,4.4,gy,{});
+    B(7.4,7.3,0.9,0.5,13.6,15.6,col,{}); B(7.4,-7.3,0.9,0.5,13.6,15.6,col,{});
+    B(7.5,0,3.5,2.0,13.0,13.2,[8,8,10],{}); // hood scoop
   } else if(t==='mx5'){
-    wheels(8.2,-8.0,6.4,3.2,2.6,1.2);
-    B(0,0,12.4,6.6,2.4,6.6,col);                 // tub
-    B(7.6,0,5.4,6.4,6.6,7.6,lite(col,1.2));      // long hood
-    B(-8.4,0,3.6,6.4,6.6,7.9,lite(col,1.15));    // rear deck
-    B(-0.6,0,4.2,5.0,5.6,7.2,[14,14,16],{roof:[26,22,22]}); // cockpit
-    B(-1.8,2.3,0.9,1.5,7.2,10.4,[34,34,40],{}); B(-1.8,-2.3,0.9,1.5,7.2,10.4,[34,34,40],{}); // seats
-    B(-4.4,2.6,0.6,0.7,7.9,11.6,col,{}); B(-4.4,-2.6,0.6,0.7,7.9,11.6,col,{}); // hoops
-    B(3.4,0,0.7,5.4,7.2,10.8,[110,150,185],{}); // windscreen
-    B(3.2,6.0,0.4,0.5,7,10.6,col,{}); B(3.2,-6.0,0.4,0.5,7,10.6,col,{});
-    B(12.7,0,0.4,3.8,3,5.4,[10,10,12],{});       // grille
-    B(11.4,4.6,1.0,1.3,6.6,8.4,hd,{}); B(11.4,-4.6,1.0,1.3,6.6,8.4,hd,{}); // lamps
-    B(12.5,5.4,0.5,1.1,3.2,4.6,[255,190,60],{}); B(12.5,-5.4,0.5,1.1,3.2,4.6,[255,190,60],{});
-    B(-12.5,4.6,0.5,1.8,4.4,6.6,tl,{}); B(-12.5,-4.6,0.5,1.8,4.4,6.6,tl,{});
-    B(-12.8,2.0,0.5,0.8,2.6,3.8,[150,152,158],{}); B(-12.8,-2.0,0.5,0.8,2.6,3.8,[150,152,158],{});
-    B(13.0,0,0.4,6.0,2.2,3.0,dk,{});
+    B(-0.8,0,4.0,4.6,5.2,7.0,[16,16,18],{roof:[28,24,24]});
+    B(-2.0,2.4,0.9,1.5,7.0,10.6,[36,34,40],{}); B(-2.0,-2.4,0.9,1.5,7.0,10.6,[36,34,40],{});
+    B(-3.0,2.4,0.4,1.1,10.6,11.2,[36,34,40],{}); B(-3.0,-2.4,0.4,1.1,10.6,11.2,[36,34,40],{});
+    B(-4.8,3.0,0.6,0.7,7.7,11.8,col,{}); B(-4.8,-3.0,0.6,0.7,7.7,11.8,col,{});
+    B(2.9,0,0.2,5.6,7.4,10.9,dk,{}); // windscreen frame (behind glass)
+    B(4.2,6.2,0.9,0.5,7.5,9.3,col,{}); B(4.2,-6.2,0.9,0.5,7.5,9.3,col,{});
+    B(13.7,0,0.3,3.6,3.0,5.0,[8,8,10],{}); for(i=-2;i<=2;i++) B(13.9,i*1.3,0.1,0.25,3.2,4.8,[90,92,98],{});
+    B(11.6,4.7,1.2,1.4,6.3,8.1,hd,{}); B(11.6,-4.7,1.2,1.4,6.3,8.1,hd,{});
+    B(13.3,5.6,0.5,1.2,3.4,4.8,[255,190,60],{}); B(13.3,-5.6,0.5,1.2,3.4,4.8,[255,190,60],{});
+    B(-13.1,4.6,0.5,1.9,4.4,6.6,tl,{}); B(-13.1,-4.6,0.5,1.9,4.4,6.6,tl,{});
+    B(-13.3,2.2,0.6,0.8,2.6,3.8,[170,172,178],{}); B(-13.3,-2.2,0.6,0.8,2.6,3.8,[170,172,178],{});
+    B(-13.2,0,0.2,2.0,3.8,5.0,[235,235,235],{}); B(14.0,0,0.2,2.4,2.8,3.8,[235,235,235],{});
   } else {
-    wheels(8.4,-8.2,6.4,3.4,2.7,1.25);
-    B(0,0,12.8,6.6,2.6,7.2,col);                 // body
-    B(8.2,0,4.6,6.4,7.2,8.2,lite(col,1.2));      // hood
-    B(-2.4,0,5.6,5.6,7.2,11.4,gl,{roof:gl});     // glasshouse
-    B(-2.8,0,5.2,5.2,11.4,12.3,col);             // roof
-    B(-8.2,0,2.4,5.0,7.2,10.4,gl,{roof:gl});     // fastback rear window
-    B(-9.4,0,2.0,5.6,7.2,8.6,lite(col,1.1));     // tail
-    B(-12.2,0,1.5,5.8,8.6,9.4,col);              // ducktail
-    B(-11.6,4.4,0.4,0.5,7.2,8.6,dk,{}); B(-11.6,-4.4,0.4,0.5,7.2,8.6,dk,{}); // spoiler posts
-    B(13.4,0,0.5,4.6,2.8,5.0,[10,10,12],{});     // grille
-    B(13.3,0,0.8,6.2,2.2,2.9,dk,{});             // lip
-    B(12.4,4.5,0.8,1.5,5.4,7.0,hd,{}); B(12.4,-4.5,0.8,1.5,5.4,7.0,hd,{});
-    B(13.1,5.6,0.5,1.0,3.0,4.4,[255,190,60],{}); B(13.1,-5.6,0.5,1.0,3.0,4.4,[255,190,60],{});
-    B(-13.0,4.8,0.5,1.6,5.4,7.0,tl,{}); B(-13.0,-4.8,0.5,1.6,5.4,7.0,tl,{});
-    B(-13.2,2.2,0.6,0.8,2.6,3.8,[150,152,158],{}); B(-13.2,-2.2,0.6,0.8,2.6,3.8,[150,152,158],{});
-    B(4.0,6.8,0.9,0.3,5.2,6.4,dk,{}); B(4.0,-6.8,0.9,0.3,5.2,6.4,dk,{}); // fender vents
-    B(5.2,6.4,0.8,0.5,11,12.8,col,{}); B(5.2,-6.4,0.8,0.5,11,12.8,col,{}); // mirrors
+    B(-9.0,0,0.5,5.0,8.2,8.5,col,{});
+    B(-11.6,5.0,0.4,0.5,7.4,8.8,dk,{}); B(-11.6,-5.0,0.4,0.5,7.4,8.8,dk,{});
+    B(-12.3,0,1.6,6.0,8.7,9.5,col,{}); B(-13.7,0,0.15,5.6,8.7,9.5,[8,8,10],{});
+    B(13.8,0,0.3,4.6,3.0,5.0,[8,8,10],{}); for(i=-2;i<=2;i++) B(14.0,i*1.5,0.1,0.25,3.2,4.8,[80,82,88],{});
+    B(13.7,0,0.9,6.4,2.3,3.0,dk,{});
+    B(12.0,4.7,1.0,1.5,5.2,6.9,hd,{}); B(12.0,-4.7,1.0,1.5,5.2,6.9,hd,{});
+    B(13.4,5.9,0.5,1.0,3.2,4.6,[255,190,60],{}); B(13.4,-5.9,0.5,1.0,3.2,4.6,[255,190,60],{});
+    B(-13.5,4.8,0.5,1.7,5.4,7.0,tl,{}); B(-13.5,-4.8,0.5,1.7,5.4,7.0,tl,{});
+    B(-13.7,2.2,0.7,0.8,2.6,3.8,[170,172,178],{}); B(-13.7,-2.2,0.7,0.8,2.6,3.8,[170,172,178],{});
+    B(4.4,6.9,1.0,0.3,5.0,6.4,dk,{}); B(4.4,-6.9,1.0,0.3,5.0,6.4,dk,{});
+    B(5.4,6.5,0.8,0.5,11.2,13,col,{}); B(5.4,-6.5,0.8,0.5,11.2,13,col,{});
+    B(14.0,0,0.2,2.4,3.6,4.6,[235,235,235],{}); B(-13.8,0,0.2,2.4,5.4,6.4,[235,235,235],{});
   }
   if(brk&&Q>=1){ var bf=depth(x-c*14,y-s*14); if(bf>20){ var sc=F/bf, sx=W/2+((x-c*14-cam.x)*cam.rx+(y-s*14-cam.y)*cam.ry)*sc, sy=cam.hy+(cam.cz-5)*sc; var gg=g.createRadialGradient(sx,sy,0,sx,sy,22*sc+4); gg.addColorStop(0,'rgba(255,60,40,0.7)'); gg.addColorStop(1,'rgba(255,60,40,0)'); g.fillStyle=gg; g.fillRect(sx-30*sc-4,sy-30*sc-4,60*sc+8,60*sc+8); } }
 }
+var drawCarOld=drawCar;
+drawCar=function(x,y,a,col,player,brk){
+  var d=depth(x,y); if(d>420||Q<1){ return drawCarOld(x,y,a,col,player,brk); }
+  var c=Math.cos(a), s=Math.sin(a), P=PROF.sedan;
+  wheel3(x,y,a,8,(c*0+1)*-6.3,3.3,2.4,0,0); loft(x,y,a,P.body,col,[],0,1); loft(x,y,a,P.cab,GLASS,[GLASS,col,GLASS],0,0);
+  wheel3(x,y,a,8,6.3,3.3,2.4,0,0); wheel3(x,y,a,-8,6.3,3.3,2.4,0,0); wheel3(x,y,a,-8,-6.3,3.3,2.4,0,0);
+  obox2(x,y,a,-13.4,3.6,0.6,1.4,3,5,brk?[255,50,40]:[150,20,20],{}); obox2(x,y,a,-13.4,-3.6,0.6,1.4,3,5,brk?[255,50,40]:[150,20,20],{});
+  obox2(x,y,a,13.2,3.8,0.6,1.4,3,5,[255,244,190],{}); obox2(x,y,a,13.2,-3.8,0.6,1.4,3,5,[255,244,190],{});
+};
 var selSaved=0; try{ selSaved=+(localStorage.getItem('cr_car')||0)|0; }catch(e){} G.sel=(selSaved>=0&&selSaved<3)?selSaved:0; G.car=CARS[G.sel]; G.selT=0;
 function enterSelect(){ G.state='select'; G.selT=0; G.pl={x:-480,y:-RW/4,a:0,v:0}; G.traffic=[]; G.cpt=null; A.sfx('blip'); }
 // ---------- start ----------
@@ -231,8 +299,9 @@ function crash(sp,big){
 var qAvg=0.0167,qT=0,qLast=0;
 function update(dt){
   G.t+=dt; if(G.state==='play'){ qAvg=qAvg*0.96+dt*0.04; qT+=dt; qLast+=dt; if(qT>1.5){ qT=0; if(qAvg>0.023&&Q>0){ Q--; qLast=0; } else if(qAvg<0.0185&&Q<2&&qLast>8){ Q++; qLast=0; } DRAW=DRAWQ[Q]; FOGD=DRAW-380; } } if(G.state==='over') G.overT+=dt;
-  if(G.state==='select'){ G.selT+=dt; G.car=CARS[G.sel]; var oa=G.t*0.55, pp=G.pl; cam.cz=19; cam.a=oa; cam.x=pp.x-Math.cos(oa)*58; cam.y=pp.y-Math.sin(oa)*58; return; }
+  if(G.state==='select'){ G.wr=(G.wr||0)+dt*2.5; G.selT+=dt; G.car=CARS[G.sel]; var oa=G.t*0.55, pp=G.pl; cam.cz=19; cam.a=oa; cam.x=pp.x-Math.cos(oa)*58; cam.y=pp.y-Math.sin(oa)*58; return; }
   cam.cz=CZ;
+  if(G.state==='play') G.wr=(G.wr||0)+G.pl.v*dt/4;
   if(G.state==='ready') { cam.x=Math.cos(G.t*0.15)*420; cam.y=Math.sin(G.t*0.15)*420; cam.a=G.t*0.15+Math.PI/2+0.4; return; }
   if(G.state!=='play') return;
   var p=G.pl, h=A.held, i;
