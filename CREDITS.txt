@@ -1,0 +1,11 @@
+City Rush car models (via Sketchfab, licensed CC BY 4.0, https://creativecommons.org/licenses/by/4.0/)
+
+Toyota 86: "Toyota GT86" by Nieve5677
+  https://sketchfab.com/3d-models/toyota-gt86-f02c802c32994b2784fa182a9ed71f84
+Mazda MX-5: "2014 Mazda MX-5 (ND)" by Res1n
+  https://sketchfab.com/3d-models/2014-mazda-mx-5-nd-35bd007e1bc549d580ccc208a6038ec1
+Nissan Patrol: "Nissan Patrol VTC SUPER SAFARI 2019" by DR1KING100K
+  https://sketchfab.com/3d-models/nissan-patrol-vtc-super-safari-2019-d8b24fd4586041ddad77d93b2ff7f6f5
+
+Changes: models were recoloured, some materials were retextured, and they were rendered offline into
+pre-rendered sprite images (WebP) used in the game. Traffic sprites reuse the 86 and MX-5 models in other colours.
